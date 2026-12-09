@@ -1,0 +1,6 @@
+# Aturan Proyek Web Organisasi
+- Gunakan TypeScript dan komponen fungsional modern dengan Tailwind CSS.
+- Kerjakan satu modul atau satu halaman per sesi secara bertahap.
+- Jangan pernah menaruh API key rahasia atau service_role key di kode frontend/client.
+- Setiap membuat atau mengubah skema database/RLS, jelaskan struktur tabel dan hak aksesnya terlebih dahulu sebelum eksekusi.
+- Hindari menginstal library tambahan yang tidak perlu jika fitur bisa dibuat dengan bawaan framework.

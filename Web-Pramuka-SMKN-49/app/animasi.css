@@ -1,0 +1,134 @@
+/* =====================================================================
+   PUSAT PENGATURAN ANIMASI
+   Ubah angka di blok :root ini untuk mengatur semua animasi sekaligus.
+   Satuan: ms = milidetik (1000 ms = 1 detik).
+   ===================================================================== */
+:root {
+  --anim-ease: cubic-bezier(0.22, 1, 0.36, 1);  /* gerakan cepat di awal, landai di akhir */
+  --anim-halaman: 650ms;     /* lama tiap bagian halaman muncul */
+  --anim-jeda: 90ms;         /* selisih waktu antar bagian halaman (efek berurutan) */
+  --anim-pill: 400ms;        /* lama sorotan menu bergeser */
+  --loader-min: 550;         /* (angka) lama minimal loading tampil, ms. Diatur di components/NavigationLoader.tsx */
+  --tinggi-navbar: 65px;     /* tinggi navbar; loading menutupi area di bawahnya */
+  --intro-tunda: 2000ms;     /* layar pembuka mulai menutup setelah ... */
+  --intro-keluar: 750ms;     /* ... lalu menutup selama ini */
+  --warna-aksen: #6abce2;    /* biru pramuka */
+  --warna-tinta: #1e293b;    /* biru tua/gelap untuk garis dan teks */
+  --warna-api: #c0562b;      /* aksen hangat (ujung jarum kompas) */
+}
+
+/* =====================================================================
+   1. ANIMASI MASUK HALAMAN: tiap bagian halaman muncul berurutan
+   ===================================================================== */
+.page-in > *,
+.page-in > :only-child > * { animation: pageMasuk var(--anim-halaman) var(--anim-ease) both; }
+.page-in > :only-child { animation: none; }
+.page-in > :nth-child(2), .page-in > :only-child > :nth-child(2) { animation-delay: calc(var(--anim-jeda) * 1); }
+.page-in > :nth-child(3), .page-in > :only-child > :nth-child(3) { animation-delay: calc(var(--anim-jeda) * 2); }
+.page-in > :nth-child(4), .page-in > :only-child > :nth-child(4) { animation-delay: calc(var(--anim-jeda) * 3); }
+.page-in > :nth-child(5), .page-in > :only-child > :nth-child(5) { animation-delay: calc(var(--anim-jeda) * 4); }
+.page-in > :nth-child(n+6), .page-in > :only-child > :nth-child(n+6) { animation-delay: calc(var(--anim-jeda) * 5); }
+@keyframes pageMasuk {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* =====================================================================
+   2. ANIMASI LOADING: lampu sinyal kode Morse + garis meluncur
+   ===================================================================== */
+.loader-wrap { display: grid; justify-items: center; gap: 18px; }
+.sinyal { display: flex; align-items: center; gap: 10px; }
+.sinyal i, .sinyal b {
+  display: block; height: 14px; border-radius: 999px; background: #cbd5e1;
+  animation: sinyalNyala 1.5s ease-in-out infinite;
+}
+.sinyal i { width: 14px; }   /* titik */
+.sinyal b { width: 42px; }   /* garis */
+.sinyal > :nth-child(1) { animation-delay: 0s; }
+.sinyal > :nth-child(2) { animation-delay: 0.2s; }
+.sinyal > :nth-child(3) { animation-delay: 0.4s; }
+.sinyal > :nth-child(4) { animation-delay: 0.6s; }
+.sinyal > :nth-child(5) { animation-delay: 0.8s; }
+@keyframes sinyalNyala {
+  0%, 60%, 100% { background: #cbd5e1; box-shadow: none; transform: scale(1); }
+  15%, 30% { background: var(--warna-aksen); transform: scale(1.12);
+             box-shadow: 0 0 0 6px rgba(106, 188, 226, 0.25), 0 0 20px rgba(106, 188, 226, 0.95); }
+}
+.sinyal-garis { position: relative; width: 190px; height: 3px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.sinyal-garis::after {
+  content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--warna-aksen);
+  animation: garisGeser 1.2s ease-in-out infinite;
+}
+@keyframes garisGeser { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.loader-text { font-size: 0.875rem; color: #475569; }
+
+/* Lapisan loading saat klik menu/tautan (components/NavigationLoader.tsx). Navbar tidak tertutup. */
+.nav-loader {
+  position: fixed; inset: var(--tinggi-navbar) 0 0 0; z-index: 30;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.93); backdrop-filter: blur(3px);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 260ms ease, visibility 0s linear 260ms;
+}
+.nav-loader[data-busy="true"] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 140ms ease; }
+
+/* =====================================================================
+   3. LAYAR PEMBUKA: kompas menggambar diri, jarum berputar dan menetap,
+      nama muncul huruf demi huruf, lalu layar menutup seperti lensa.
+   ===================================================================== */
+.intro {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  background-color: var(--warna-aksen);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+  background-size: 32px 32px;
+  clip-path: circle(150vmax at 50% 50%);
+  animation: introLensa var(--intro-keluar) cubic-bezier(0.7, 0, 0.3, 1) var(--intro-tunda) forwards;
+}
+html[data-intro="skip"] .intro { display: none; }
+.intro-inner { display: grid; justify-items: center; padding: 0 24px; text-align: center; }
+
+.intro-kompas { width: clamp(132px, 26vw, 176px); height: auto; overflow: visible; }
+.intro-kompas .ring { fill: none; stroke: var(--warna-tinta); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transform-origin: 100px 100px; animation: introGambar 900ms var(--anim-ease) 100ms forwards; }
+.intro-kompas .ring2 { fill: none; stroke: var(--warna-tinta); stroke-width: 1; opacity: 0.45; animation: introMuncul 500ms ease 500ms both; }
+.intro-kompas .ticks line { stroke: var(--warna-tinta); stroke-width: 2; stroke-linecap: round; animation: introMuncul 500ms ease 650ms both; }
+.intro-kompas .arah text { font: 700 15px system-ui, sans-serif; fill: var(--warna-tinta); animation: introMuncul 500ms ease 750ms both; }
+.intro-kompas .jarum { transform-origin: 100px 100px; animation: introJarum 1300ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms both; }
+.intro-kompas .utara { fill: var(--warna-api); }
+.intro-kompas .selatan { fill: #ffffff; }
+.intro-kompas .pin { fill: var(--warna-tinta); }
+
+.intro-nama { margin-top: 26px; font-size: clamp(1.9rem, 6vw, 3.25rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--warna-tinta); }
+.intro-nama .huruf { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; }
+.intro-nama .huruf > span { display: inline-block; transform: translateY(115%); animation: introNaik 650ms var(--anim-ease) both; animation-delay: calc(750ms + var(--i) * 38ms); }
+.intro-tag { margin-top: 8px; color: rgba(30, 41, 59, 0.82); animation: introMuncul 600ms ease 1300ms both; }
+
+@keyframes introGambar { to { stroke-dashoffset: 0; } }
+@keyframes introMuncul { from { opacity: 0; } to { opacity: 1; } }
+@keyframes introJarum  { from { transform: rotate(-620deg); } to { transform: rotate(0); } }
+@keyframes introNaik   { to { transform: translateY(0); } }
+@keyframes introLensa  { to { clip-path: circle(0% at 50% 50%); visibility: hidden; } }
+@keyframes introLenyap { to { opacity: 0; visibility: hidden; } }
+
+/* =====================================================================
+   4. NAVIGASI: sorotan menu meluncur, menu ponsel turun
+   ===================================================================== */
+.nav-pill { transition: transform var(--anim-pill) var(--anim-ease), width var(--anim-pill) var(--anim-ease); }
+.menu-turun { animation: menuTurun 320ms var(--anim-ease) both; transform-origin: top; }
+@keyframes menuTurun { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   "KURANGI GERAKAN" (pengaturan aksesibilitas di Windows/ponsel).
+   Gerakan besar diganti pemudaran lembut, bukan dimatikan total,
+   jadi animasi tetap terasa tetapi tidak membuat pusing.
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .page-in > *, .page-in > :only-child > * { animation: introMuncul 300ms ease both; animation-delay: 0s !important; }
+  .nav-pill { transition: none; }
+  .menu-turun { animation: introMuncul 200ms ease both; }
+  .intro { clip-path: none; animation: introLenyap 500ms ease 1000ms forwards; }
+  .intro *, .intro .ring { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+  .intro-kompas .ring { transform: rotate(-90deg) !important; }
+  .nav-loader { transition: opacity 120ms linear; }
+}

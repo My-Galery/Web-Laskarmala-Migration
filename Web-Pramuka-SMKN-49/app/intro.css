@@ -1,0 +1,70 @@
+/* =====================================================================
+   INTRO NAMA AMBALAN (±4,3 detik). Pengatur waktunya: components/IntroSinematik.tsx
+   Berkas ini mengatur tampilan dan gerakan. Semua waktu memakai satuan ms (1000 ms = 1 detik).
+
+   Garis waktu:
+     0,1 dtk   cahaya latar menyala dan membesar
+     0,35 dtk  huruf muncul satu per satu, selisih 60 ms (blur -> tajam, berputar tegak)
+     0,2 dtk   jarak antarhuruf merapat selama 2,4 dtk
+     1,5 dtk   kilau biru menjalar dari huruf pertama ke terakhir, selisih 70 ms
+     3,6 dtk   menutup seperti lensa kamera (750 ms)
+   Warna umum ada di :root app/animasi.css (--warna-aksen, --anim-ease).
+   ===================================================================== */
+
+.cine { position: fixed; inset: 0; z-index: 100; overflow: hidden; display: grid; place-items: center; color: #fff;
+  background: radial-gradient(ellipse at 50% 55%, #16305c 0%, #0b1730 58%, #050b19 100%);
+  clip-path: circle(150vmax at 50% 50%); animation: cineDarurat 1ms linear 8s forwards; }
+html[data-intro="skip"] .cine { display: none; }
+.cine::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.38) 100%); } /* vinyet bergaya film */
+.cine[data-fase="tutup"] { animation: cineLensa 750ms cubic-bezier(0.7, 0, 0.3, 1) forwards; will-change: clip-path; }
+@keyframes cineLensa { from { clip-path: circle(65vmax at 50% 50%); } to { clip-path: circle(0% at 50% 50%); } }
+@keyframes cineDarurat { to { visibility: hidden; } }   /* pengaman: jika JavaScript gagal, intro hilang sendiri */
+
+/* ---------- Cahaya latar ---------- */
+.cine-cahaya { position: absolute; left: 50%; top: 50%; width: min(120vw, 1000px); aspect-ratio: 16 / 7; translate: -50% -50%;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(106, 188, 226, 0.42), rgba(106, 188, 226, 0.14) 55%, rgba(106, 188, 226, 0) 100%);
+  animation: cahayaMuncul 1500ms var(--anim-ease) 100ms both, cahayaNapas 2200ms ease-in-out 1500ms; }
+@keyframes cahayaMuncul { from { opacity: 0; scale: 0.55; } to { opacity: 1; scale: 1; } }
+@keyframes cahayaNapas { 0%, 100% { scale: 1; opacity: 1; } 50% { scale: 1.14; opacity: 0.8; } }
+
+/* ---------- Teks nama ---------- */
+.cine-isi { position: relative; z-index: 2; width: 100%; display: grid; place-items: center; }
+.cine[data-fase="tutup"] .cine-isi { animation: isiKeluar 650ms cubic-bezier(0.7, 0, 0.3, 1) forwards; }
+@keyframes isiKeluar { to { opacity: 0; scale: 1.15; filter: blur(8px); } }
+
+.cine-nama { margin: 0; padding: 0 5vw; display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.32em; row-gap: 0.1em;
+  perspective: 900px; text-align: center; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em;
+  font-family: var(--font-jakarta), system-ui, sans-serif; font-size: clamp(1.8rem, 7.5vw, 5rem); }
+.kata { display: flex; animation: rapat 2400ms var(--anim-ease) 200ms both; }
+@keyframes rapat { from { gap: 0.2em; } to { gap: 0; } }
+
+.h { display: inline-block; color: #fff; transform-origin: 50% 100%; will-change: transform, opacity, filter;
+  animation:
+    hurufMasuk 850ms var(--anim-ease) calc(350ms + var(--i) * 60ms) both,
+    hurufKilau 800ms ease-in-out calc(1500ms + var(--i) * 70ms); }
+@keyframes hurufMasuk {
+  0%   { opacity: 0; transform: translateY(0.55em) rotateX(-70deg) scale(1.25); filter: blur(14px); }
+  60%  { opacity: 1; filter: blur(2px); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes hurufKilau {
+  0%, 100% { color: #fff; text-shadow: 0 0 0 rgba(106, 188, 226, 0); translate: 0 0; scale: 1; }
+  35%      { color: #e6f7ff; text-shadow: 0 0 20px rgba(160, 220, 250, 0.95), 0 0 44px rgba(106, 188, 226, 0.6); translate: 0 -0.05em; scale: 1.06; }
+  60%      { color: #6abce2; text-shadow: 0 0 26px rgba(106, 188, 226, 0.9), 0 0 56px rgba(106, 188, 226, 0.45); translate: 0 -0.02em; scale: 1.03; }
+}
+
+/* ---------- Tombol Lewati ---------- */
+.cine-lewati { position: absolute; z-index: 10; top: 18px; right: 22px; font-weight: 700; font-size: 0.9rem; color: #fff; padding: 10px 18px;
+  border-radius: 999px; cursor: pointer; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(6px); transition: background 0.2s, transform 0.2s; animation: lewatiMuncul 600ms ease 700ms both; }
+.cine-lewati:hover { background: rgba(15, 23, 42, 0.85); transform: translateX(2px); }
+@keyframes lewatiMuncul { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Mode "kurangi gerakan": nama diam lalu memudar ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cine .h, .cine .kata, .cine-cahaya, .cine-isi, .cine-lewati { animation: none !important; }
+  .cine[data-fase="tutup"] { animation: cineFade 500ms ease forwards !important; clip-path: none; }
+  @keyframes cineFade { to { opacity: 0; } }
+}

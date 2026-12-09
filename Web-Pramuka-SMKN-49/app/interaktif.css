@@ -1,0 +1,98 @@
+/* =====================================================================
+   EFEK INTERAKTIF + PENERJEMAH MORSE. Komponen: components/interaktif/*
+   Warna dan kecepatan umum memakai variabel di :root app/animasi.css.
+   ===================================================================== */
+
+/* Halaman masuk: setelah animasi selesai, kembali ke gaya normal (agar ScrollReveal bisa menyembunyikan bagian di bawah layar) */
+.page-in > *, .page-in > :only-child > * { animation-fill-mode: backwards; }
+
+/* ---------- Garis kemajuan gulir ---------- */
+.scroll-progres { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; transform: scaleX(0); transform-origin: left;
+  background: linear-gradient(90deg, var(--warna-aksen), #1f6f96); opacity: 0; transition: opacity 0.3s; pointer-events: none; will-change: transform; }
+
+/* ---------- Cahaya mengikuti kursor (ukuran diatur di CursorGlow.tsx: kursor x 1,5) ---------- */
+.cursor-glow { position: fixed; top: 0; left: 0; z-index: 1; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(circle, rgba(106, 188, 226, 0.5) 0%, rgba(106, 188, 226, 0.3) 55%, rgba(106, 188, 226, 0) 74%); will-change: transform; }
+@media (hover: none), (prefers-reduced-motion: reduce) { .cursor-glow { display: none; } }
+
+/* ---------- Bagian muncul saat digulir ---------- */
+.rv { opacity: 0; transform: translateY(30px); transition: opacity 800ms var(--anim-ease) var(--rd, 0ms), transform 800ms var(--anim-ease) var(--rd, 0ms); }
+.rv.rv-on { opacity: 1; transform: none; }
+@media print { .rv { opacity: 1 !important; transform: none !important; } }
+
+/* ---------- Penerjemah Morse ---------- */
+.mw-fab { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; cursor: pointer;
+  background: var(--warna-tinta); border: 2px solid var(--warna-aksen); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+  transition: transform 0.3s var(--anim-ease), background 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease; animation: mwMasuk 700ms var(--anim-ease) both; }
+.mw-fab:hover { transform: translateY(-3px) scale(1.06); }
+.mw-fab[aria-expanded="true"] { background: var(--warna-aksen); border-color: #fff; box-shadow: 0 8px 30px rgba(106, 188, 226, 0.55); }
+.mw-fab .ik { position: absolute; inset: 0; display: grid; place-items: center; transition: transform 650ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 400ms ease; }
+.mw-fab .ik-x { opacity: 0; transform: rotate(-150deg) scale(0.2); }
+.mw-fab[aria-expanded="true"] .ik-morse { opacity: 0; transform: rotate(150deg) scale(0.2); }
+.mw-fab[aria-expanded="true"] .ik-x { opacity: 1; transform: none; }
+.mw-fab::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--warna-aksen); opacity: 0; animation: mwDenyut 2.2s ease-out 1.2s 3; }
+@keyframes mwMasuk { from { opacity: 0; transform: translateY(20px) scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes mwDenyut { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+
+/* ---------- Pemberitahuan fitur (sekali di awal) ---------- */
+.mw-notif { position: fixed; right: 88px; bottom: 26px; z-index: 59; display: flex; align-items: stretch; width: min(calc(100vw - 112px), 270px);
+  background: #fff; border: 1px solid #cfe6f1; border-radius: 16px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2);
+  animation: mwNotifMasuk 750ms cubic-bezier(0.34, 1.56, 0.64, 1) both, mwNotifApung 2.6s ease-in-out 0.8s infinite alternate; }
+.mw-notif::after { content: ""; position: absolute; right: -8px; bottom: 20px; width: 14px; height: 14px; background: #fff; border-right: 1px solid #cfe6f1; border-top: 1px solid #cfe6f1; transform: rotate(45deg); }
+.mw-notif.keluar { animation: mwNotifKeluar 450ms ease-in both; }
+.mw-notif-isi { display: grid; gap: 2px; flex: 1; padding: 12px 6px 12px 14px; text-align: left; cursor: pointer; border-radius: 16px 0 0 16px; }
+.mw-notif-isi b { font-size: 0.88rem; color: var(--warna-tinta); }
+.mw-notif-isi span { font-size: 0.78rem; line-height: 1.4; color: #475569; }
+.mw-notif-isi:hover b { color: #1f6f96; }
+.mw-notif-x { width: 32px; height: 32px; margin: 4px 4px 0 0; font-size: 1.2rem; line-height: 1; color: #64748b; border-radius: 10px; cursor: pointer; }
+.mw-notif-x:hover { background: #f1f5f9; }
+@keyframes mwNotifMasuk { from { opacity: 0; transform: translateX(26px) scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes mwNotifApung { from { translate: 0 0; } to { translate: 0 -5px; } }
+@keyframes mwNotifKeluar { to { opacity: 0; transform: translateX(20px) scale(0.85); } }
+
+.mw-panel { position: fixed; right: 20px; bottom: 88px; z-index: 70; width: min(92vw, 380px); max-height: min(82vh, 640px); overflow: auto; padding: 18px;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); transform-origin: bottom right; }
+.mw-panel.masuk { animation: mwPanelMasuk var(--mw-buka, 700ms) cubic-bezier(0.22, 1.25, 0.36, 1) both; }
+.mw-panel.keluar { animation: mwPanelKeluar var(--mw-tutup, 550ms) cubic-bezier(0.55, 0, 0.8, 0.3) both; pointer-events: none; }
+@keyframes mwPanelMasuk { from { opacity: 0; transform: translate(14px, 40px) scale(0.72); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes mwPanelKeluar { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(14px, 34px) scale(0.74); } }
+.mw-panel.masuk > * { animation: mwIsi 550ms var(--anim-ease) both; }
+.mw-panel.masuk > :nth-child(1) { animation-delay: 180ms; } .mw-panel.masuk > :nth-child(2) { animation-delay: 250ms; }
+.mw-panel.masuk > :nth-child(3) { animation-delay: 320ms; } .mw-panel.masuk > :nth-child(4) { animation-delay: 390ms; }
+.mw-panel.masuk > :nth-child(5) { animation-delay: 460ms; } .mw-panel.masuk > :nth-child(6) { animation-delay: 530ms; }
+.mw-panel.masuk > :nth-child(n+7) { animation-delay: 600ms; }
+@keyframes mwIsi { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mw-panel.masuk, .mw-panel.keluar { animation-duration: 200ms; } .mw-panel.masuk > * { animation: none; }
+  .mw-fab .ik { transition-duration: 150ms; } .mw-notif { animation: mwNotifMasuk 200ms ease both; }
+}
+.mw-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.mw-kepala h2 { font-size: 1.15rem; font-weight: 800; }
+.mw-kepala p { font-size: 0.85rem; color: #475569; }
+.mw-tutup { width: 34px; height: 34px; border-radius: 10px; font-size: 1.4rem; line-height: 1; color: #475569; cursor: pointer; }
+.mw-tutup:hover { background: #f1f5f9; }
+.mw-tab { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 12px; padding: 4px; border-radius: 12px; background: #f1f5f9; }
+.mw-tab button { padding: 8px; border-radius: 9px; font-size: 0.85rem; font-weight: 700; color: #475569; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.mw-tab button[aria-selected="true"] { background: #fff; color: var(--warna-tinta); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
+.mw-input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 0.95rem; resize: vertical; }
+.mw-input:focus { border-color: #1f6f96; }
+.mw-mono { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.05em; }
+.mw-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: 0.8rem; color: #475569; }
+.mw-chips button { padding: 4px 10px; border-radius: 99px; border: 1px solid #cbd5e1; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.mw-chips button:hover { background: var(--warna-aksen); border-color: var(--warna-aksen); }
+.mw-hasil { min-height: 64px; padding: 12px; border-radius: 12px; background: #0f172a; color: #94a3b8; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.1rem; letter-spacing: 0.1em; line-height: 1.6; word-break: break-word; }
+.mw-hasil.mw-besar { font-family: inherit; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.04em; color: #fff; }
+.mw-sudah { color: #ffd34d; text-shadow: 0 0 10px rgba(255, 211, 77, 0.6); }
+.mw-kosong { font-size: 0.85rem; letter-spacing: 0; font-family: inherit; font-weight: 400; color: #64748b; }
+.mw-catatan { margin-top: 8px; font-size: 0.78rem; color: #64748b; }
+.mw-kaki { margin-top: 12px; }
+.mw-kontrol { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.mw-lampu { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a4668, #141c33); border: 2px solid #56628a; transition: background 0.04s, box-shadow 0.04s; }
+.mw-lampu.nyala { background: radial-gradient(circle, #fffbe0, #ffd34d 60%, #f59e0b); border-color: #ffd34d; box-shadow: 0 0 22px 6px rgba(255, 211, 77, 0.75); }
+.mw-btn { padding: 9px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; background: #f1f5f9; cursor: pointer; transition: background 0.2s, transform 0.2s; }
+.mw-btn:hover:not(:disabled) { background: #e2e8f0; transform: translateY(-1px); }
+.mw-btn.utama { background: var(--warna-tinta); color: #fff; } .mw-btn.utama:hover:not(:disabled) { background: #0f172a; }
+.mw-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.mw-kecepatan { display: grid; gap: 4px; margin-top: 12px; font-size: 0.8rem; color: #475569; }
+.mw-kecepatan input { width: 100%; accent-color: #1f6f96; }
+@media (max-width: 480px) { .mw-fab { right: 14px; bottom: 14px; } .mw-panel { right: 10px; bottom: 80px; } }

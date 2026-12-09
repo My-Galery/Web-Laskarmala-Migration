@@ -1,0 +1,51 @@
+/* Kop halaman: biru muda + garis kotak, memudar halus dari 100% (atas) ke 0% (bawah).
+   Pemudaran memakai kurva smoothstep (bukan garis lurus) agar tidak terlihat bertingkat,
+   dan berujung tepat 0% sehingga menyatu dengan latar putih tanpa garis batas. */
+.head { position: relative; isolation: isolate; }
+
+.head::before,
+.head::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+
+.head {
+  --fade: linear-gradient(to bottom,
+    rgba(0, 0, 0, 1.0000) 0%,
+    rgba(0, 0, 0, 0.9928) 5%,
+    rgba(0, 0, 0, 0.9720) 10%,
+    rgba(0, 0, 0, 0.9393) 15%,
+    rgba(0, 0, 0, 0.8960) 20%,
+    rgba(0, 0, 0, 0.8438) 25%,
+    rgba(0, 0, 0, 0.7840) 30%,
+    rgba(0, 0, 0, 0.7183) 35%,
+    rgba(0, 0, 0, 0.6480) 40%,
+    rgba(0, 0, 0, 0.5747) 45%,
+    rgba(0, 0, 0, 0.5000) 50%,
+    rgba(0, 0, 0, 0.4252) 55%,
+    rgba(0, 0, 0, 0.3520) 60%,
+    rgba(0, 0, 0, 0.2817) 65%,
+    rgba(0, 0, 0, 0.2160) 70%,
+    rgba(0, 0, 0, 0.1562) 75%,
+    rgba(0, 0, 0, 0.1040) 80%,
+    rgba(0, 0, 0, 0.0607) 85%,
+    rgba(0, 0, 0, 0.0280) 90%,
+    rgba(0, 0, 0, 0.0073) 95%,
+    rgba(0, 0, 0, 0.0000) 100%);
+}
+
+/* Lapisan warna */
+.head::before { z-index: -2; background-color: #eaf5fa; }
+
+/* Lapisan garis kotak */
+.head::after {
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(31, 111, 150, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 111, 150, 0.2) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
