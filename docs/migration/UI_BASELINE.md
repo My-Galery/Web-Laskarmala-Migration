@@ -124,3 +124,38 @@ PageHeader lalu layout dua kolom: alamat, email, tiga kanal sosial (Instagram/Yo
 - **UNVERIFIED:** versi font yang benar-benar termuat dan rendering browser offline; font source memakai `next/font/google`.
 
 Sebelum penerimaan visual, simpan screenshot berlabel route, viewport, dan state interaksi, lalu bandingkan source dan target pada kondisi data/asset yang sama. Ini langkah verifikasi, bukan perubahan desain.
+
+## Rekomendasi rencana screenshot QA visual
+
+Daftar ini adalah rekomendasi pengumpulan bukti; belum ada screenshot yang diambil atau dibuat untuk dokumen ini. Source harus ditangkap lebih dahulu sebagai baseline, kemudian target Laravel pada viewport, browser, konten, dan state yang sama.
+
+### Viewport dan kondisi capture yang disarankan
+
+- **RECOMMENDATION:** desktop 1440×900 dan mobile 390×844, device scale factor 1. Jika Project Leader memilih perangkat/ukuran lain, gunakan ukuran yang disetujui dan catat nilainya.
+- Catat browser/version, viewport width/height, DPR, zoom, route, waktu capture, serta state yang ditampilkan.
+- Pastikan font sudah selesai dimuat dan animasi/transisi sudah stabil sebelum menangkap screenshot.
+- Gunakan dataset, slug, kategori, urutan, asset, dan status kosong/terisi yang sama pada source dan target. Data dinamis Supabase yang belum tersedia menjadikan screenshot data produksi **PENDING SUPABASE EXPORT**.
+- Beranda memiliki intro sekali-per-session dan “Catatan hari ini” yang berganti harian; tandai capture sebagai state intro/post-intro dan gunakan hari serta materi yang sama untuk source-target.
+- Top bar menampilkan waktu WIB. Catat waktu capture, lalu bandingkan pada waktu/state yang sama atau kecualikan area jam dari perbandingan pixel bila jam tidak dapat dibekukan.
+- Untuk tiap keadaan, simpan full-page screenshot dan satu screenshot fokus bila kontrol/komponen kecil sulit terbaca. Jangan masukkan password, OTP, email pribadi, atau data pendaftar nyata ke capture.
+
+### Daftar halaman dan state yang perlu ditangkap
+
+| Area | Screenshot yang disarankan |
+|---|---|
+| Beranda `/` | Desktop dan mobile: intro terbuka (bila ingin mengaudit intro) dan halaman setelah intro; hero, foto, buku saku, catatan harian, warta, kalender. Bila konten tidak tersedia, capture empty state terpisah dan tandai status datanya. |
+| Tentang `/tentang` | Desktop dan mobile full page, termasuk sejarah, visi-misi, makna logo, ringkasan Dewan, dan kartu pangkalan. |
+| Dewan `/dewan` | Desktop tampilan penuh; mobile posisi awal/tengah kanvas; satu node terpilih dengan garis terkait dan sheet keterangan terbuka; bila relevan, simpan juga kondisi setelah memilih node lain. |
+| Hacks `/hacks` | Desktop dan mobile default; hasil pencarian; kategori terpilih; hasil kosong; kartu dengan feedback copy; tampilan print/print preview sebagai bukti terpisah dari viewport biasa. |
+| Galeri/berita `/galeri` | Desktop dan mobile pada anchor `#berita` dan `#galeri`; filter kategori aktif; empty state dan data terisi; grid foto/video. Jangan menandai lightbox sebagai baseline source karena tidak ditemukan di source. |
+| Detail berita `/galeri/{slug}` | Desktop dan mobile untuk satu slug stabil; bagian header artikel, body dengan tipe block berbeda, tag, breadcrumb, dan warta terkait bila ada. |
+| Kontak `/kontak` | Desktop dan mobile full page: alamat/email/sosial dan peta. Form pesan bukan state source; dokumentasikan form tersebut hanya sebagai target setelah disetujui/diimplementasikan sesuai PRD. |
+| Login `/admin` | State awal login, error generik, OTP dialog, OTP salah/kedaluwarsa, serta feedback kirim ulang; gunakan akun uji tanpa memperlihatkan kredensial atau kode OTP. |
+| Dashboard admin | Desktop sidebar dan mobile menu tertutup/terbuka; ringkasan dalam keadaan data yang sama. |
+| CRUD berita/Hacks/galeri | Untuk tiap modul: daftar berisi data, daftar kosong, form baru, form edit; berita/Hacks juga capture hasil checker blocker, warning/konfirmasi. Galeri capture state foto dan video. |
+| Owner-only admin | Halaman pengguna dan Uji Sistem dengan akun uji owner; jangan menangkap data pribadi admin. Perbandingan role admin biasa dapat memakai screenshot akses ditolak/redirect tanpa detail sensitif. |
+| Analitik `/admin/dashboard/analitik` | Desktop dan mobile full page sebagai panduan event; tidak perlu menampilkan dashboard akun Google Analytics. |
+
+### Penamaan dan status bukti
+
+Gunakan pola nama seperti `source__route-state__viewport__YYYYMMDD.png` dan `target__route-state__viewport__YYYYMMDD.png`. Simpan pasangan source/target dengan metadata kondisi yang sama. Status seluruh screenshot pada saat dokumen ini direvisi tetap **UNVERIFIED**; checklist ini bukan bukti screenshot sudah ada atau parity sudah lulus.

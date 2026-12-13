@@ -4,6 +4,8 @@ use App\Models\User;
 
 return [
 
+    'otp_hash_key' => env('AUTH_SECRET'),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

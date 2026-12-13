@@ -12,7 +12,7 @@
 - **VERIFIED** — terlihat langsung pada source atau konfigurasi repository yang disebutkan.
 - **PARTIALLY VERIFIED** — ada bukti kode/PRD, tetapi perilaku runtime, data produksi, konfigurasi lokal, atau sebagian sumber tidak tersedia.
 - **UNVERIFIED** — belum ada bukti repository yang cukup untuk menyatakan hasilnya.
-- **PENDING SUPABASE EXPORT** — bergantung pada ekspor record atau file Supabase yang belum disediakan.
+- **PENDING DATA-SAFE VALIDATION** — ringkasan count ekspor sudah dilaporkan, tetapi row-level reconciliation, field validation, dan file check belum dilakukan.
 
 Status `VERIFIED` dalam dokumen ini berarti verifikasi kode statis saja. Tidak berarti halaman telah dijalankan, diuji visual, atau diuji pada XAMPP.
 
@@ -21,11 +21,32 @@ Status `VERIFIED` dalam dokumen ini berarti verifikasi kode statis saja. Tidak b
 | Area | Lokasi | Status | Fungsi dalam migrasi |
 |---|---|---|---|
 | Website lama | `Web-Pramuka-SMKN-49/` | VERIFIED | Referensi perilaku, konten statis, route aktual, design token, media, dan business logic Next.js. Tidak boleh diubah. |
-| Schema Supabase | Repository upstream website lama, `supabase/schema.sql` pada commit yang dicatat di atas | VERIFIED pada source upstream; tidak disertakan dalam subtree `Web-Pramuka-SMKN-49/` di repository migrasi | DDL lima tabel dan bucket; cocokkan lagi dengan keadaan database live saat ekspor tersedia. |
+| Schema Supabase | `Web-Pramuka-SMKN-49/supabase/schema.sql` dan `schema-v2.sql` | VERIFIED sebagai source lokal | DDL lima tabel aplikasi; `schema-v2.sql` menambah `site_settings`. Bucket Storage dideklarasikan melalui managed schema; jangan mengimpor tabel internal Supabase ke MySQL. |
 | Aplikasi target | `laskarmala-laravel/` | VERIFIED sebagai scaffold Laravel | Fondasi Laravel 13 dan Breeze Blade. Belum berisi implementasi fitur website Laskarmala. |
-| PRD | File lokal `PRD_Migrasi_Ambalan_Laskarmala_Laravel13_MySQL.md`, versi 1.1 | VERIFIED sebagai acuan yang diberikan | Sumber keputusan dan acceptance criteria. Salinan PRD belum ditemukan dalam repository migrasi. |
+| PRD | `C:\Users\hp\Downloads\PRD_Migrasi_Ambalan_Laskarmala_Laravel13_MySQL.md`, versi 1.1 | VERIFIED tersedia lokal; tidak ditemukan dalam repository utama | Sumber keputusan dan acceptance criteria. Tidak dibuat salinan baru. |
 
-Kode source di subtree migrasi cocok dengan checkout upstream website lama pada commit yang disebutkan (hash file `lib/auth.ts` dan `lib/content.ts` sama). `supabase/schema.sql` diperiksa dari checkout upstream commit tersebut; file SQL itu tidak ada di subtree embedded saat ini.
+Kode source website lama dan DDL schema tersedia di subtree `Web-Pramuka-SMKN-49/`. `schema.sql` dan `schema-v2.sql` menjadi bukti bentuk tabel source; jumlah record di bawah mengacu pada ringkasan audit ekspor Project Leader dan bukan inspeksi row langsung dalam audit dokumentasi ini.
+
+## Ringkasan count Supabase yang dilaporkan
+
+| Relasi/layanan | Count laporan terbaru | Status verifikasi |
+|---|---:|---|
+| `admins` | 1 | Dilaporkan Project Leader; nilai pribadi tidak diperiksa. |
+| `otp_challenges` | 1 | Dilaporkan; state challenge tidak diperiksa dan challenge aktif tidak dipindahkan sesuai PRD. |
+| `berita` | 0 | Dilaporkan; tidak ada record konten untuk diimpor pada ekspor ini. |
+| `galeri` | 0 | Dilaporkan; tidak ada record item media untuk diimpor pada ekspor ini. |
+| `hacks` | 0 | Dilaporkan; tidak ada record konten untuk diimpor pada ekspor ini. |
+| `site_settings` | 0 | Dilaporkan; didefinisikan `schema-v2.sql`, tidak ditemukan dipakai source runtime. |
+| `storage.buckets` | 1 | Dilaporkan; bucket bukan tabel domain untuk target MySQL. |
+| `storage.objects` | 0 | Dilaporkan; tidak ada object media dari ekspor untuk diunduh. |
+
+Count ini belum direkonsiliasi terhadap schema live atau record target; nilai hash, OTP, token, email admin dan credential tidak dibuka.
+
+## Keputusan mapping Project Leader
+
+- `admins.username` dipertahankan sebagai `users.username` dan menjadi nilai `users.name` persis.
+- `berita.date DATE` dikonversi ke `published_at DATETIME` pada `00:00:00`; tanggal kalender tidak melewati konversi zona waktu.
+- Tidak ada row `otp_challenges` legacy yang diimpor. Tabel OTP target tetap disiapkan sesuai PRD; semua admin login ulang dan meminta OTP baru setelah cutover.
 
 ## Route website lama
 
@@ -71,18 +92,20 @@ PRD meminta kompatibilitas URL lama dan menetapkan beberapa URL konseptual/targe
 
 | Area | Temuan yang diverifikasi | Status | Bukti utama |
 |---|---|---|---|
-| Data berita | `Warta`: slug, title, excerpt, category, date, author, tags, content. Daftar source code fallback kosong; pembacaan utama dari Supabase. | VERIFIED untuk shape; PENDING SUPABASE EXPORT untuk record | `lib/berita-data.ts`, `lib/content.ts` |
+| Data berita | `Warta`: slug, title, excerpt, category, date, author, tags, content. Daftar source code fallback kosong; pembacaan utama dari Supabase. | VERIFIED untuk shape; count 0 dilaporkan | `lib/berita-data.ts`, `lib/content.ts` |
 | Format block berita | `h2` berisi `text`, `p` berisi `text`, `ul` berisi `items[]`. Renderer detail membedakan ketiga tipe. | VERIFIED | `lib/berita-data.ts`, `app/galeri/[slug]/page.tsx`, `lib/admin-utils.ts` |
 | Berita publik | Urut tanggal terbaru; filter kategori client-side (`Semua`, `Giat Latihan`, `Prestasi`, `Bakti Masyarakat`, `Ekspedisi Alam`); tidak ditemukan pagination atau search daftar berita. | VERIFIED | `lib/berita-data.ts`, `lib/content.ts`, `app/galeri/BeritaClient.tsx` |
-| Data Hacks | `slug`, `title`, `category`, `summary`, `keywords[]`, `steps[]`, `quick`; fallback statis kosong; Supabase menjadi sumber utama. | VERIFIED untuk shape; PENDING SUPABASE EXPORT untuk record | `lib/hacks-data.ts`, `lib/content.ts` |
+| Data Hacks | `slug`, `title`, `category`, `summary`, `keywords[]`, `steps[]`, `quick`; fallback statis kosong; Supabase menjadi sumber utama. | VERIFIED untuk shape; count 0 dilaporkan | `lib/hacks-data.ts`, `lib/content.ts` |
 | Kategori Hacks | `sandi`, `tali`, `navigasi`, `p3k`; filter tampilan “Semua” juga tersedia. | VERIFIED | `lib/hacks-data.ts`, `app/hacks/HacksClient.tsx` |
 | Interaksi Hacks | Query mencocokkan title, summary, keywords, dan steps; IntersectionObserver mengirim `lihat_hack` saat 60% kartu terlihat; copy `quick` ke clipboard dan event `salin_hack`; tombol cetak memakai `window.print()`. | VERIFIED | `app/hacks/HacksClient.tsx`, `app/globals.css` |
 | Dewan | Data statis 25 node pada kanvas 1410×1790 dan daftar garis/relasi; sentuh memilih node, sorot hubungan, tampilkan sheet keterangan; desktop menggunakan hover; kanvas horizontal dapat digulir. | VERIFIED | `lib/dewan-data.ts`, `components/DewanAmbalan.tsx`, `app/dewan.css` |
 | Widget Morse | Widget floating dengan tab teks→Morse (bunyi/lampu berkedip) dan Morse→teks (input titik/garis), playback/stop, kontrol kecepatan, copy hasil, batas input 120 karakter. | VERIFIED | `components/interaktif/MorseWidget.tsx`, `lib/morse.ts`, `app/interaktif.css` |
-| Galeri | Item `{id,title,type,url}` ditampilkan urut terbaru. `foto` memakai URL gambar; `video` membuka URL HTTPS eksternal. Tidak ada album pada source. | VERIFIED untuk perilaku/shape; PENDING SUPABASE EXPORT untuk record dan media | `lib/content.ts`, `app/galeri/page.tsx`, `app/admin/dashboard/actions.ts` |
-| Unggah media | Foto dibatasi 4 MB, validasi signature JPEG/PNG/WebP; path tahun/UUID di bucket `galeri`; edit dapat mengganti file dan hapus membersihkan object terkait. Jenis item saat edit tidak berubah. | VERIFIED | `app/admin/dashboard/actions.ts`, `components/admin/Forms.tsx`, `lib/media.ts` |
+| Galeri | Item `{id,title,type,url}` ditampilkan urut terbaru. `foto` memakai URL gambar; `video` membuka URL eksternal. Tidak ada album pada source. | VERIFIED untuk perilaku/shape; count galeri 0 dan storage.objects 0 dilaporkan | `lib/content.ts`, `app/galeri/page.tsx`, `app/admin/dashboard/actions.ts` |
+| Unggah media legacy | Foto dibatasi 4 MB, validasi signature JPEG/PNG/WebP; path tahun/UUID di Supabase Storage bucket `galeri`; edit dapat mengganti file dan hapus membersihkan object terkait. Jenis item saat edit tidak berubah. | VERIFIED sebagai perilaku source; target wajib mengganti dengan Laravel local public disk | `app/admin/dashboard/actions.ts`, `components/admin/Forms.tsx`, `lib/media.ts`; PRD §8.5 |
 | Content Quality Checker | Blocker/warning mencakup minimum 100 kata berita/40 kata Hacks, stuffing ≥7 dan >7%, maks 3 tautan, tag duplikat/>12 dan warning >8 tag, warning judul >65 karakter, kapital dominan/clickbait/tanda baca berulang, spam/HTML, duplikasi Jaccard trigram ≥0.70, kamus bahasa, repetisi kata, tanda baca/capitalization, kalimat >35 kata, paragraf >150 kata, dan warning subjudul berita >300 kata. Blocker mencegah publish; warning meminta konfirmasi. | VERIFIED | `lib/content-check.ts`, `lib/kata-tidak-baku.ts`, `app/admin/dashboard/actions.ts`, `components/admin/Forms.tsx` |
 | Autentikasi | Username/password bcrypt, respons dummy untuk username tak dikenal, lock setelah 5 kegagalan selama 15 menit, OTP 6 digit selama 5 menit/5 percobaan, hash HMAC, cookie HttpOnly/SameSite Strict, sesi 8 jam. | VERIFIED | `app/admin/actions.ts`, `lib/auth.ts`, `middleware.ts`, `lib/email.ts` |
+| Penyimpanan akun admin | Source menggunakan tabel aplikasi `admins` dan `otp_challenges`; pencarian source tidak menemukan pemanggilan Supabase Auth. Count terbaru dilaporkan: 1 admin, 1 challenge; nilai row tidak diperiksa. | VERIFIED untuk alur source; count dilaporkan Project Leader | `supabase/schema.sql`, `app/admin/actions.ts`, `lib/auth.ts` |
+| Hash verification target | Laravel framework menyediakan `BcryptHasher`; probe sintetis `bcryptjs`→Laravel lulus. Scaffold belum memiliki flow username/OTP/lockout sesuai PRD dan login Breeze saat ini menerima email. Hash admin aktual tidak dibuka atau diuji. | PARTIALLY VERIFIED; belum ada end-to-end target | `vendor/laravel/framework/src/Illuminate/Hashing/AbstractHasher.php`, `BcryptHasher.php`, `HashManager.php`, `app/Http/Requests/Auth/LoginRequest.php`; source `app/admin/actions.ts` |
 | Otorisasi | `requireAdmin()` memeriksa token dan keberadaan admin di DB pada layout serta actions. Menu akun dan uji sistem dibatasi owner; halaman pengguna memeriksa role owner. | VERIFIED | `lib/auth.ts`, `app/admin/dashboard/layout.tsx`, `app/admin/dashboard/actions.ts`, `app/admin/dashboard/pengguna/page.tsx`, `app/admin/dashboard/uji/page.tsx` |
 | Kontak/Gabung | Tidak ditemukan form publik atau alur simpan data pada source lama. PRD menambah kebutuhan ini untuk target. | VERIFIED untuk temuan source; UNVERIFIED untuk bentuk form target yang disetujui | `app/kontak/page.tsx`; tidak ada `app/gabung/` |
 | SEO | Metadata title/description, canonical, OG/Twitter, JSON-LD organisasi/artikel/how-to/collection, Google verification, robots, sitemap. Admin `noindex`. | VERIFIED | `app/layout.tsx`, `lib/seo.ts`, page metadata, `app/robots.ts`, `app/sitemap.ts`, `app/admin/layout.tsx` |
@@ -143,16 +166,22 @@ File `.clinerules` mengarahkan penggunaan TypeScript/komponen fungsional/Tailwin
 | Database migration | Migration scaffold membuat `users`, `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` sesuai migration tersedia. Belum ada migration domain Laskarmala pada snapshot. | VERIFIED |
 | Authentication | Scaffold memiliki route register, login, password reset, verifikasi email Breeze; belum ada OTP/role mapping source Laskarmala pada route target. | VERIFIED |
 | Design system | Tailwind target memiliki Figtree bawaan Breeze, bukan token dan font lama; ini status scaffold, bukan persetujuan redesign. | VERIFIED |
-| Build styling target | `package.json` mengunci Tailwind CSS 3.x namun juga mendeklarasikan `@tailwindcss/vite` 4.x; `vite.config.js` tidak memasang plugin tersebut dan `postcss.config.js` memakai plugin `tailwindcss`. Kompatibilitas/build belum diuji; jangan menganggap target parity tooling sudah tervalidasi. | PARTIALLY VERIFIED — `laskarmala-laravel/package.json`, `package-lock.json`, `vite.config.js`, `postcss.config.js` |
+| Hasil build Phase 00 | Laporan Phase 00 menyatakan `npm run build` berhasil. File laporan/log build tidak ditemukan dalam repository utama yang diperiksa, sehingga detail run tidak dapat diverifikasi ulang di sini. Catatan ini adalah hasil yang dilaporkan, bukan hasil build yang dijalankan pada audit dokumentasi ini. | PARTIALLY VERIFIED — klaim build berasal dari laporan Phase 00 yang dirujuk; artefak laporan/log tidak tersedia di repository |
+| Audit kompatibilitas styling target | `package.json` dan lockfile mendeklarasikan Tailwind CSS 3.x serta `@tailwindcss/vite` 4.x; `vite.config.js` tidak memasang plugin tersebut dan `postcss.config.js` memakai plugin `tailwindcss`. Ini temuan audit dependency statis yang terpisah dari hasil `npm run build` Phase 00; bukan bukti build gagal dan bukan bukti visual parity. | PARTIALLY VERIFIED — `laskarmala-laravel/package.json`, `package-lock.json`, `vite.config.js`, `postcss.config.js` |
 | Status implementasi | Commit disebut `phase 00 - laravel 13 foundation with breeze blade`; inventory ini tidak menyatakan porting fitur telah selesai. | VERIFIED |
 
 ## Belum dapat diverifikasi
 
 | Item | Status | Alasan |
 |---|---|---|
-| Jumlah dan isi aktual admins, OTP, berita, Hacks, dan galeri pada database live | PENDING SUPABASE EXPORT | Tidak ada snapshot record Supabase. |
-| File storage, jumlah foto, object path dan validitas URL aktual | PENDING SUPABASE EXPORT | Tidak ada daftar object/ekspor bucket. |
-| Kecocokan data Supabase live dengan DDL source | PENDING SUPABASE EXPORT | DDL source dapat dibaca, tetapi schema live belum diekspor/dibandingkan. |
+| Nilai row admin/OTP, role, lockout, dan state challenge | PENDING DATA-SAFE VALIDATION | Count admin 1 dan challenge 1 dilaporkan; row sensitif tidak diperiksa/ditampilkan. |
+| Isi berita, Hacks, galeri | DILAPORKAN PROJECT LEADER; count 0 tiap tabel | Tidak ada row pada ekspor yang diringkas; data dinamis kosong pada snapshot ekspor ini. |
+| File storage, object path dan URL media aktual | DILAPORKAN PROJECT LEADER; `storage.objects: 0`; konten asset lokal diperiksa terpisah | Tidak ada object Supabase pada ekspor yang diringkas; `hero-latar.jpg` masih dirujuk namun belum ada di snapshot. |
+| Kecocokan schema live Supabase dengan `schema.sql` + `schema-v2.sql` | UNVERIFIED | Count data tidak membuktikan schema live identik dengan DDL repository. |
+| Hash bcrypt row admin aktual diterima di alur login Laravel target | PARTIALLY VERIFIED untuk interoperabilitas algoritme sintetis; UNVERIFIED untuk row aktual/end-to-end | Nilai hash tidak dibuka; scaffold target belum memakai identifier username dan belum menerapkan OTP/lockout. |
+| Konsistensi timezone target dengan PRD | NEEDS REVISION | `laskarmala-laravel/config/app.php` masih `UTC`; PRD §5.1 menetapkan `Asia/Jakarta`. Konversi lockout/timestamps belum boleh dianggap aman. |
+| Nilai row role, `failed_attempts`, `locked_until`, UUID dan panjang source vs target | PENDING DATA-SAFE VALIDATION | Nilai row tidak tersedia dalam file ekspor pada workspace dan tidak ditampilkan; verifikasi privat diperlukan sebelum impor akun. |
+| Tidak ada dependency Supabase internal di target | VERIFIED untuk scaffold saat ini; parity media belum selesai | Pencarian `laskarmala-laravel/app`, `config`, `routes`, `database` tidak menemukan Supabase references; implementasi local media manager belum ada. |
 | Screenshot baseline pada breakpoint yang disepakati | UNVERIFIED | Belum ada rekaman visual/browser yang dimasukkan ke repository. |
 | Event GA terkirim dan metadata hasil crawl | UNVERIFIED | Inspeksi source tidak membuktikan konfigurasi eksternal aktif. |
 | Versi PHP Apache XAMPP | UNVERIFIED | Baru versi PHP CLI yang dikonfirmasi pemilik; versi Apache diperiksa terpisah. |
@@ -160,11 +189,12 @@ File `.clinerules` mengarahkan penggunaan TypeScript/komponen fungsional/Tailwin
 
 ## Risiko dan tindak lanjut
 
-1. **High:** jangan menganggap scaffold target sebagai parity; route, auth Breeze dan Tailwind masih default dan belum mewakili requirement website.
+1. **High:** jangan menganggap scaffold target sebagai parity; route, auth Breeze dan Tailwind masih default dan belum mewakili requirement website. Login Breeze saat ini berbasis email; target wajib memakai username dan mempertahankan OTP/lockout sesuai PRD.
 2. **High:** route berita source adalah `/galeri/{slug}`; jaga URL ini saat merancang route Laravel walaupun PRD menetapkan rute konseptual `/berita`.
-3. **High:** fitur source auth + OTP dan Content Quality Checker perlu masuk ke cakupan porting; tidak boleh dianggap digantikan Breeze default.
-4. **Medium:** jangan membuat data sample seolah-olah data produksi. Fallback `BERITA` dan `HACKS` di source kosong.
-5. **Medium:** form Gabung, form pesan, pengelolaan data formulir, album, dan ekspor adalah kebutuhan target PRD, bukan fitur yang ditemukan pada source lama.
-6. **PENDING SUPABASE EXPORT:** lakukan rekonsiliasi row/file setelah ekspor tersedia sebelum menetapkan jumlah migrasi yang berhasil.
+3. **High:** fitur source auth + OTP dan Content Quality Checker perlu masuk ke cakupan porting; tidak boleh dianggap digantikan Breeze default. Session target harus 8 jam dan challenge legacy tidak diimpor; semua admin login ulang dan meminta OTP baru.
+4. **High:** selaraskan dan verifikasi timezone target dengan PRD (`Asia/Jakarta`) sebelum memetakan `locked_until` dan timestamp yang merepresentasikan instant seperti `created_at`; `config/app.php` saat ini masih `UTC`. Pemetaan `berita.date` ke tengah malam mempertahankan tanggal kalender secara langsung tanpa timezone shift.
+5. **Medium:** jangan membuat data sample seolah-olah data produksi. Fallback `BERITA` dan `HACKS` di source kosong.
+6. **Medium:** form Gabung, form pesan, pengelolaan data formulir, album, dan ekspor adalah kebutuhan target PRD, bukan fitur yang ditemukan pada source lama.
+7. **Medium:** gunakan ringkasan count terbaru sebagai baseline, lalu lakukan dry-run dan rekonsiliasi target; validasi nilai sensitif secara terbatas tanpa menuliskannya ke log/laporan.
 
 Dokumen ini tidak mengubah scope PRD dan bukan persetujuan atas implementasi.

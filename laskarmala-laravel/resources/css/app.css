@@ -1,3 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html { font-family: 'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, sans-serif; }
+    body { color: #1e293b; }
+    :focus-visible { outline: 2px solid #1f6f96; outline-offset: 2px; }
+}
+
+@layer components {
+    .container-page { @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10; }
+    .btn { @apply inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep focus-visible:ring-offset-2; }
+    .btn-primary { @apply bg-ink text-white hover:bg-slate-700; }
+    .btn-soft { @apply bg-brand-tint text-brand-deep hover:bg-brand-soft; }
+}

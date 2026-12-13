@@ -9,8 +9,21 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'legacy_uuid',
+    'name',
+    'username',
+    'email',
+    'phone',
+    'password',
+    'role',
+    'is_active',
+    'failed_attempts',
+    'locked_until',
+    'last_login_at',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -25,8 +38,27 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'is_active' => 'boolean',
+            'failed_attempts' => 'integer',
+            'locked_until' => 'datetime',
+            'last_login_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function otpChallenges(): HasMany
+    {
+        return $this->hasMany(OtpChallenge::class);
+    }
+
+    public function reviewedJoinApplications(): HasMany
+    {
+        return $this->hasMany(JoinApplication::class, 'reviewed_by');
+    }
+
+    public function processedContactMessages(): HasMany
+    {
+        return $this->hasMany(ContactMessage::class, 'processed_by');
     }
 }
