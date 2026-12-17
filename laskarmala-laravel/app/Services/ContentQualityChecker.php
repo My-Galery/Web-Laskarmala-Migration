@@ -10,8 +10,6 @@ final class ContentQualityChecker
 
     private const SPAM_TERMS = ['slot gacor', 'slot online', 'judi online', 'situs judi', 'togel', 'kasino', 'casino', 'pinjol', 'pinjaman online', 'viagra', 'obat kuat', 'bokep'];
 
-    private const MIN_WORDS = 100;
-
     private const MAX_LINKS = 3;
 
     private const MAX_TITLE_LENGTH = 65;
@@ -26,16 +24,17 @@ final class ContentQualityChecker
      * @param list<array{id:int|string,title:string,text:string}> $others
      * @return array{blockers:list<array<string,string>>,warnings:list<array<string,string>>}
      */
-    public function check(string $title, string $excerpt, string $body, array $tags = [], array $others = []): array
+    public function check(string $title, string $excerpt, string $body, array $tags = [], array $others = [], string $kind = 'berita'): array
     {
         $blockers = [];
         $warnings = [];
         $bodyPlain = $this->plain($body);
         $words = $this->words($bodyPlain);
-        $wordCount = count($words);
+        $wordCount = count($kind === 'hack' ? $this->words($excerpt.' '.$body) : $words);
+        $minimumWords = $kind === 'hack' ? 40 : 100;
 
-        if ($wordCount < self::MIN_WORDS) {
-            $blockers[] = $this->issue('Kualitas', "Isi terlalu pendek ({$wordCount} kata, minimal 100).", '', 'Tambahkan penjelasan agar bermanfaat bagi pembaca. Google menilai konten yang terlalu tipis sebagai berkualitas rendah.');
+        if ($wordCount < $minimumWords) {
+            $blockers[] = $this->issue('Kualitas', "Isi terlalu pendek ({$wordCount} kata, minimal {$minimumWords}).", '', 'Tambahkan penjelasan agar bermanfaat bagi pembaca. Google menilai konten yang terlalu tipis sebagai berkualitas rendah.');
         }
 
         $counts = [];
@@ -55,6 +54,8 @@ final class ContentQualityChecker
         }
 
         if (count($tags) !== count(array_unique($tags))) {
+            $blockers[] = $this->issue('Kualitas', 'Kata kunci/tag terlalu banyak atau ada yang kembar.', '', 'Gunakan maksimal beberapa kata kunci yang relevan.');
+        } elseif ($kind === 'hack' && count($tags) > 12) {
             $blockers[] = $this->issue('Kualitas', 'Kata kunci/tag terlalu banyak atau ada yang kembar.', '', 'Gunakan maksimal beberapa kata kunci yang relevan.');
         } elseif (count($tags) > 8) {
             $warnings[] = $this->issue('Kualitas', 'Kata kunci/tag sebaiknya tidak lebih dari 8.');
@@ -185,7 +186,7 @@ final class ContentQualityChecker
 
         preg_match_all('/(\p{L}+)([.!?])\s+(\p{Ll})/u', $text, $sentences, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
         $lowerSentences = array_values(array_filter($sentences, static fn (array $match): bool => ! in_array(mb_strtolower($match[1][0]), self::ABBREVIATIONS, true)));
-        preg_match_all('/^\p{Ll}/gmu', $text, $lowerLines, PREG_OFFSET_CAPTURE);
+        preg_match_all('/^\p{Ll}/mu', $text, $lowerLines, PREG_OFFSET_CAPTURE);
 
         if ($lowerSentences !== [] || $lowerLines[0] !== []) {
             $count = count($lowerSentences) + count($lowerLines[0]);

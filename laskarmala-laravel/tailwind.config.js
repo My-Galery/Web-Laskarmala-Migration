@@ -13,6 +13,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Plus Jakarta Sans', 'Inter', ...defaultTheme.fontFamily.sans],
+                display: ['Newsreader', 'Georgia', ...defaultTheme.fontFamily.serif],
             },
             colors: {
                 brand: {

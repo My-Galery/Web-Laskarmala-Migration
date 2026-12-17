@@ -11,6 +11,8 @@ class Berita extends Model
 {
     use HasFactory;
 
+    protected $table = 'berita';
+
     protected $fillable = [
         'legacy_uuid', 'category_id', 'slug', 'title', 'excerpt', 'category_label', 'published_at',
         'author_name', 'tags', 'content', 'cover_image_path', 'cover_image_alt', 'status',

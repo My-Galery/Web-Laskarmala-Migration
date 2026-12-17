@@ -1,0 +1,12 @@
+@extends('layouts.berita-admin')
+@section('title', $album ? 'Edit Album' : 'Tambah Album')
+@section('content')
+<div class="mb-6"><a href="{{ route('admin.dashboard.galeri.index') }}" class="text-sm font-semibold text-brand-deep hover:underline">← Dokumentasi</a><h1 class="mt-3 font-display text-3xl font-semibold">{{ $album ? 'Edit album' : 'Tambah album' }}</h1></div>
+<form method="POST" action="{{ $album ? route('admin.dashboard.galeri.album.update', $album) : route('admin.dashboard.galeri.album.store') }}" class="grid max-w-2xl gap-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" data-pending-form>@csrf @if($album) @method('PUT') @endif
+    <div><label for="name" class="mb-1.5 block text-sm font-semibold">Nama album</label><input id="name" name="name" required minlength="3" maxlength="160" value="{{ old('name', $album?->name) }}" class="form-input w-full">@error('name')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror</div>
+    <div><label for="description" class="mb-1.5 block text-sm font-semibold">Deskripsi</label><textarea id="description" name="description" rows="4" maxlength="5000" class="form-input w-full">{{ old('description', $album?->description) }}</textarea>@error('description')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror</div>
+    <div class="grid gap-4 sm:grid-cols-2"><div><label for="event_date" class="mb-1.5 block text-sm font-semibold">Tanggal kegiatan</label><input id="event_date" name="event_date" type="date" value="{{ old('event_date', $album?->event_date?->format('Y-m-d')) }}" class="form-input w-full">@error('event_date')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror</div><div><label for="sort_order" class="mb-1.5 block text-sm font-semibold">Urutan</label><input id="sort_order" name="sort_order" type="number" min="0" value="{{ old('sort_order', $album?->sort_order ?? 0) }}" required class="form-input w-full">@error('sort_order')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror</div></div>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_published" value="1" @checked(old('is_published', $album?->is_published ?? true))> Album diterbitkan</label>
+    <div class="flex flex-wrap gap-3"><button class="btn btn-primary" data-pending-label="Menyimpan…"><span data-pending-text>{{ $album ? 'Simpan perubahan' : 'Tambah album' }}</span></button><a href="{{ route('admin.dashboard.galeri.index') }}" class="btn btn-soft">Batal</a></div>
+</form>
+@endsection
