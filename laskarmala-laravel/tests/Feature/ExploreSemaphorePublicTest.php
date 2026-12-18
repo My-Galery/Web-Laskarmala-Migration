@@ -60,7 +60,7 @@ class ExploreSemaphorePublicTest extends TestCase
         $lettersResponse = $this->get('/jelajahi/semaphore');
         $lettersResponse->assertOk()->assertSee('data-semaphore-study', false)->assertSee('Belajar');
         foreach (SemaphoreAlphabet::letters() as $letter) {
-            $lettersResponse->assertSee('value="'.$letter.'" data-group="alfabet"', false);
+            $lettersResponse->assertSee('data-semaphore-choice="'.$letter.'" data-group="alfabet"', false);
         }
 
         $digitsResponse = $this->get('/jelajahi/semaphore?bagian=angka&karakter=0');
@@ -68,7 +68,7 @@ class ExploreSemaphorePublicTest extends TestCase
             ->assertSee('Angka 0')
             ->assertSee('Tanda angka mengawali rangkaian digit');
         foreach (SemaphoreAlphabet::digits() as $digit) {
-            $digitsResponse->assertSee('value="'.$digit.'" data-group="angka"', false);
+            $digitsResponse->assertSee('data-semaphore-choice="'.$digit.'" data-group="angka"', false);
         }
         $digitsResponse->assertSee('#2563eb')->assertSee('#dc2626')
             ->assertSee('stroke="#111827"', false)
@@ -133,7 +133,7 @@ class ExploreSemaphorePublicTest extends TestCase
         $this->get('/jelajahi/semaphore')->assertOk()->assertSee('data-semaphore-study', false)->assertDontSee('Materi draft');
         $published = $this->published(['A','B']);
         $this->get('/jelajahi/semaphore')
-            ->assertOk()->assertSee('Materi v1.0')->assertSee('Huruf A')->assertSee('value="B" data-group="alfabet"', false)
+            ->assertOk()->assertSee('Materi v1.0')->assertSee('Huruf A')->assertSee('data-semaphore-choice="B" data-group="alfabet"', false)
             ->assertSee('rel="canonical" href="'.\App\Support\PublicSiteUrl::base().'/jelajahi/semaphore"', false)
             ->assertDontSee($draft->title);
         $this->assertDatabaseHas('explore_releases', ['id'=>$published->id,'status'=>'published']);
